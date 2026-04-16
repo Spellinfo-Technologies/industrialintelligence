@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Editor directories
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files (Railway uses its own)
+.env.local
+.env.development
+.env.production
+
+# Large files
+*.zip
+*.rar
+*.7z
+indu.zip
+
+# Git
+.git/
+
+# Other project folders not needed for frontend
+backend/
+supabase/
+SKENTERPRISESHOUR/

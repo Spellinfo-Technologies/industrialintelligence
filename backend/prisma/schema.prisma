@@ -1,0 +1,2011 @@
+// Prisma Schema for Industrial Intelligence SaaS Platform
+// Multi-level tenant architecture: Industry → Company → Branch
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===========================================
+// MULTI-LEVEL TENANT HIERARCHY
+// ===========================================
+
+// Level 1: Industry (e.g., Corrugated Packaging, Pharmaceuticals, Textiles)
+model Industry {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  icon        String?  // Icon identifier for UI
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  companies   Company[]
+}
+
+// Level 2: Company (multiple companies per industry)
+model Company {
+  id          String   @id @default(uuid())
+  industryId  String
+  industry    Industry @relation(fields: [industryId], references: [id])
+  name        String
+  code        String   @unique
+  legalName   String?
+  gstin       String?
+  pan         String?
+  email       String?
+  phone       String?
+  website     String?
+  logo        String?
+  address     String?
+  city        String?
+  state       String?
+  country     String   @default("India")
+  pincode     String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  branches    Branch[]
+  users       User[]
+  theme       CompanyTheme?
+
+  @@index([industryId])
+}
+
+// Level 3: Branch/Unit (multiple branches per company)
+model Branch {
+  id          String   @id @default(uuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id])
+  name        String
+  code        String
+  type        String   @default("plant") // plant, warehouse, office, sales_office
+  address     String?
+  city        String?
+  state       String?
+  pincode     String?
+  phone       String?
+  email       String?
+  gstin       String?  // Branch can have different GSTIN
+  isHeadOffice Boolean @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // All operational data belongs to a branch
+  users       User[]
+  staff       Staff[]
+  qcTests     QCTest[]
+  qcResults   QCResult[]
+  leads       Lead[]
+  customers   Customer[]
+  invoices    Invoice[]
+  proformas   ProformaInvoice[]
+  machines    Machine[]
+  productionBatches ProductionBatch[]
+  productionOrders  ProductionOrder[]
+  alerts      Alert[]
+  auditLogs   AuditLog[]
+  dailyKpiSnapshots DailyKpiSnapshot[]
+  
+  // Phase 10: Inventory & Dispatch
+  materials   Material[]
+  parts       Part[]
+  suppliers   Supplier[]
+  purchaseOrders PurchaseOrder[]
+  dispatches  Dispatch[]
+  shiftLogs   ShiftLog[]
+  
+  // Phase 11: Reel Management
+  reels       Reel[]
+  
+  // Phase 12: Financial Variance Tracking
+  costVariances CostVariance[]
+  
+  // Phase 13: Energy Consumption Tracking
+  energyReadings EnergyReading[]
+  
+  // Phase 14: Webhooks
+  webhooks    Webhook[]
+
+  // Phase 15: OEE (Overall Equipment Effectiveness)
+  downtimeEvents    DowntimeEvent[]
+  productionEvents  ProductionEvent[]
+  oeeSnapshots      OEESnapshot[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+}
+
+// ===========================================
+// AUDIT & ACCOUNTABILITY
+// ===========================================
+
+// Audit logs - Who did what, when, on which branch
+model AuditLog {
+  id          String    @id @default(uuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  userId      String?
+  action      String    // create, update, delete, login, override, approve, reject
+  module      String    // Invoice, Dispatch, Machine, ProductionBatch, etc.
+  modelType   String?   // Full model name e.g., ProductionBatch
+  modelId     String?   // ID of the affected record
+  details     String?   // Human-readable summary: "Updated batch #123 status to completed"
+  oldValues   Json?     // Previous values (for updates)
+  newValues   Json?     // New values (for creates/updates)
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+  
+  @@index([branchId])
+  @@index([userId])
+  @@index([action])
+  @@index([module])
+  @@index([createdAt])
+}
+
+// ===========================================
+// KPI & ANALYTICS
+// ===========================================
+
+// Daily KPI Snapshots - Historical metrics for trends and reporting
+model DailyKpiSnapshot {
+  id              String   @id @default(uuid())
+  branchId        String
+  branch          Branch   @relation(fields: [branchId], references: [id])
+  snapshotDate    DateTime @db.Date
+  
+  // Production metrics
+  targetQty       Int      @default(0)
+  producedQty     Int      @default(0)
+  rejectedQty     Int      @default(0)
+  
+  // Machine metrics
+  totalMachines   Int      @default(0)
+  runningMachines Int      @default(0)
+  downtimeMinutes Int      @default(0)
+  
+  // Quality metrics
+  qualityRate     Decimal  @default(0) @db.Decimal(5, 2)
+  
+  // OEE components (Overall Equipment Effectiveness)
+  availability    Decimal  @default(0) @db.Decimal(5, 2)  // % time machine was available
+  performance     Decimal  @default(0) @db.Decimal(5, 2)  // % of target speed achieved
+  quality         Decimal  @default(0) @db.Decimal(5, 2)  // % of good output
+  oee             Decimal  @default(0) @db.Decimal(5, 2)  // availability * performance * quality
+  
+  // Order metrics
+  ordersReceived  Int      @default(0)
+  ordersCompleted Int      @default(0)
+  ordersDispatched Int     @default(0)
+  
+  createdAt       DateTime @default(now())
+  
+  @@unique([branchId, snapshotDate])
+  @@index([branchId])
+  @@index([snapshotDate])
+}
+
+// Cost Variance Tracking - Financial variance analysis
+model CostVariance {
+  id              String   @id @default(uuid())
+  branchId        String
+  branch          Branch   @relation(fields: [branchId], references: [id])
+  batchId         String
+  batch           ProductionBatch @relation(fields: [batchId], references: [id])
+  
+  type            String   // material, labor, overhead, scrap, energy, quality
+  category        String   // favorable, unfavorable, neutral
+  
+  standardCost    Decimal  @db.Decimal(12, 2)
+  actualCost      Decimal  @db.Decimal(12, 2)
+  varianceAmount  Decimal  @db.Decimal(12, 2)
+  variancePercent Decimal  @db.Decimal(8, 2)
+  
+  standardQty     Decimal? @db.Decimal(10, 2)
+  actualQty       Decimal? @db.Decimal(10, 2)
+  unit            String?
+  
+  notes           String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([branchId])
+  @@index([batchId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// Energy Consumption Tracking - kWh per machine per shift
+model EnergyReading {
+  id            String   @id @default(uuid())
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  machineId     String
+  machine       Machine  @relation(fields: [machineId], references: [id])
+  
+  kwhConsumed   Decimal  @db.Decimal(10, 2)
+  unitsProduced Int?
+  kwhPerUnit    Decimal? @db.Decimal(8, 4)
+  shift         String?  // A, B, C
+  readingTime   DateTime @default(now())
+  
+  createdAt     DateTime @default(now())
+  
+  @@index([branchId])
+  @@index([machineId])
+  @@index([readingTime])
+}
+
+// Webhook Subscriptions - Event notifications
+model Webhook {
+  id              String   @id @default(uuid())
+  branchId        String
+  branch          Branch   @relation(fields: [branchId], references: [id])
+  
+  url             String
+  events          String[] // Array of event types
+  secret          String?  // For HMAC signature verification
+  description     String?
+  isActive        Boolean  @default(true)
+  
+  lastTriggeredAt DateTime?
+  successCount    Int      @default(0)
+  failureCount    Int      @default(0)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([branchId])
+  @@index([isActive])
+}
+
+// Company Theme - White-label customization
+model CompanyTheme {
+  id              String   @id @default(uuid())
+  companyId       String   @unique
+  company         Company  @relation(fields: [companyId], references: [id])
+  
+  logoUrl         String?
+  faviconUrl      String?
+  colors          Json     // ThemeColorsDto as JSON
+  customCss       String?  @db.Text
+  emailHeaderHtml String?  @db.Text
+  reportHeaderHtml String? @db.Text
+  customDomain    String?  @unique
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([customDomain])
+}
+
+// ===========================================
+// PRODUCTION & MANUFACTURING
+// ===========================================
+
+// Machines/Equipment for production tracking
+model Machine {
+  id           String   @id @default(uuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  code         String
+  name         String
+  type         String   // corrugator, flexo_printer, die_cutter, folder_gluer, stitcher, extruder, loom, etc.
+  status       String   @default("idle") // running, idle, maintenance, stopped
+  currentProduct String?
+  currentSpeed String?
+  speedUnit    String?  // m/min, sph, bags/hr, kg/hr
+  efficiency   Decimal  @default(0) @db.Decimal(5, 2)
+  
+  // OEE Configuration
+  idealCycleTime  Float?  // seconds per unit (for performance calculation)
+  plannedDowntime Int?    // minutes per shift (maintenance, breaks)
+  
+  // Heartbeat tracking for detecting offline/stale machines
+  lastHeartbeat   DateTime?  // Last ping from machine/operator
+  heartbeatStatus String     @default("unknown") // online, offline, stale, unknown
+  
+  lastUpdated  DateTime @default(now())
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  productionBatches ProductionBatch[]
+  reelStockOuts     ReelStockOut[]
+  productionStages  ProductionStage[]
+  energyReadings    EnergyReading[]
+  downtimeEvents    DowntimeEvent[]
+  productionEvents  ProductionEvent[]
+  oeeSnapshots      OEESnapshot[]
+
+  @@unique([branchId, code])
+  @@index([branchId])
+  @@index([heartbeatStatus])
+}
+
+// ===========================================
+// OEE (Overall Equipment Effectiveness)
+// ===========================================
+
+// Downtime events - tracks when machines stop
+model DowntimeEvent {
+  id            String    @id @default(uuid())
+  branchId      String
+  branch        Branch    @relation(fields: [branchId], references: [id])
+  machineId     String
+  machine       Machine   @relation(fields: [machineId], references: [id])
+  startTime     DateTime
+  endTime       DateTime?
+  duration      Int?      // minutes, computed on close
+  category      String    // PLANNED, UNPLANNED, BREAKDOWN, CHANGEOVER, MAINTENANCE, SETUP
+  reason        String?   // Root cause / reason code
+  operatorId    String?
+  shift         String?   // A, B, C
+  notes         String?
+  isOpen        Boolean   @default(true) // true until endTime is set
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([branchId])
+  @@index([machineId])
+  @@index([startTime])
+  @@index([isOpen])
+  @@map("downtime_events")
+}
+
+// Production events - real-time output counter
+model ProductionEvent {
+  id            String    @id @default(uuid())
+  branchId      String
+  branch        Branch    @relation(fields: [branchId], references: [id])
+  machineId     String
+  machine       Machine   @relation(fields: [machineId], references: [id])
+  batchId       String?
+  batch         ProductionBatch? @relation(fields: [batchId], references: [id])
+  timestamp     DateTime  @default(now())
+  eventType     String    // PRODUCTION, WASTE, REWORK, QUALITY_CHECK
+  quantity      Int       // units produced
+  unit          String    @default("pcs") // pcs, kg, meters, sqm
+  speed         Float?    // current machine speed
+  shift         String?   // A, B, C
+  operatorId    String?
+  createdAt     DateTime  @default(now())
+
+  @@index([branchId])
+  @@index([machineId])
+  @@index([timestamp])
+  @@index([eventType])
+  @@map("production_events")
+}
+
+// OEE snapshots - pre-computed for dashboard performance
+model OEESnapshot {
+  id            String    @id @default(uuid())
+  branchId      String
+  branch        Branch    @relation(fields: [branchId], references: [id])
+  machineId     String?
+  machine       Machine?  @relation(fields: [machineId], references: [id])
+  date          DateTime  @db.Date
+  shift         String?   // null = full day aggregate
+  availability  Float     // 0-100%
+  performance   Float     // 0-100%
+  quality       Float     // 0-100%
+  oee           Float     // 0-100%
+  plannedTime   Int       // minutes
+  operatingTime Int       // minutes
+  downtimeTotal Int       // minutes
+  totalCount    Int
+  goodCount     Int
+  rejectCount   Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([branchId, machineId, date, shift])
+  @@index([branchId])
+  @@index([machineId])
+  @@index([date])
+  @@map("oee_snapshots")
+}
+
+// Production batches/runs
+model ProductionBatch {
+  id            String    @id @default(uuid())
+  branchId      String
+  branch        Branch    @relation(fields: [branchId], references: [id])
+  batchNo       String
+  orderId       String?
+  order         ProductionOrder? @relation(fields: [orderId], references: [id])
+  machineId     String?
+  machine       Machine?  @relation(fields: [machineId], references: [id])
+  productName   String
+  targetQty     Int
+  producedQty   Int       @default(0)
+  rejectedQty   Int       @default(0)
+  status        String    @default("scheduled") // scheduled, in_progress, completed, cancelled
+  startTime     DateTime?
+  endTime       DateTime?
+  shift         String?   // A, B, C
+  operator      String?
+  remarks       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  reelStockOuts     ReelStockOut[]
+  productionStages  ProductionStage[]
+  costVariances     CostVariance[]
+  productionEvents  ProductionEvent[]
+
+  @@unique([branchId, batchNo])
+  @@index([branchId])
+  @@index([orderId])
+}
+
+// Production Orders (customer orders for manufacturing)
+model ProductionOrder {
+  id           String    @id @default(uuid())
+  branchId     String
+  branch       Branch    @relation(fields: [branchId], references: [id])
+  orderNo      String
+  customerId   String?
+  customerName String
+  productName  String
+  quantity     Int
+  unit         String    @default("pcs") // pcs, boxes, bags, kg
+  dueDate      DateTime
+  priority     String    @default("normal") // urgent, high, normal, low
+  status       String    @default("pending") // pending, scheduled, in_production, qc_pending, completed, dispatched
+  progress     Int       @default(0) // 0-100 percentage
+  remarks      String?
+  proformaId   String?   // Link to ProformaInvoice (Quote → Order)
+  partId       String?   // Link to Part being manufactured
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  batches ProductionBatch[]
+  invoices Invoice[]       // Orders that generated this invoice
+
+  @@unique([branchId, orderNo])
+  @@index([branchId])
+  @@index([proformaId])
+}
+
+// System alerts and notifications
+model Alert {
+  id          String    @id @default(uuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  type        String    // critical, warning, info, success
+  category    String    // machine, material, order, quality, maintenance
+  title       String
+  detail      String?
+  machineId   String?
+  actionLabel String?
+  actionLink  String?
+  isRead      Boolean   @default(false)
+  isResolved  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String?
+
+  @@index([branchId])
+  @@index([isResolved])
+}
+
+// User belongs to Company, can access specific Branches
+model User {
+  id          String   @id @default(uuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id])
+  branchId    String?  // If null, user has company-wide access
+  branch      Branch?  @relation(fields: [branchId], references: [id])
+  email       String
+  password    String
+  name        String
+  role        String   @default("user") // super_admin, admin, manager, user
+  permissions String[] @default([])     // Module-level permissions
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, email]) // Email unique per company
+  @@index([companyId])
+  @@index([branchId])
+}
+
+// ===========================================
+// STAFF MANAGEMENT
+// ===========================================
+
+model Staff {
+  id             String   @id @default(uuid())
+  branchId       String
+  branch         Branch   @relation(fields: [branchId], references: [id])
+  empId          String
+  name           String
+  email          String?
+  phone          String
+  department     String
+  designation    String
+  workLocation   String   @default("Main Plant")
+  salary         Decimal  @db.Decimal(19, 4)
+  advanceBalance Decimal  @default(0) @db.Decimal(19, 4)
+  status         String   @default("active")
+  joinDate       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  attendance      Attendance[]
+  salaryRevisions SalaryRevision[]
+
+  @@unique([branchId, empId])
+  @@index([branchId])
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  staffId   String
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  status    String   // present, absent, half_day, leave
+  inTime    String?
+  outTime   String?
+  remarks   String?
+  createdAt DateTime @default(now())
+
+  @@unique([staffId, date])
+}
+
+model SalaryRevision {
+  id             String   @id @default(uuid())
+  staffId        String
+  staff          Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  previousSalary Decimal  @db.Decimal(19, 4)
+  newSalary      Decimal  @db.Decimal(19, 4)
+  effectiveFrom  DateTime
+  reason         String?
+  createdAt      DateTime @default(now())
+}
+
+// ===========================================
+// QUALITY CONTROL
+// ===========================================
+
+model QCTest {
+  id              String   @id @default(uuid())
+  branchId        String
+  branch          Branch   @relation(fields: [branchId], references: [id])
+  testCode        String
+  name            String
+  category        String   // dimensional, visual, physical, functional
+  measurementType String   // numeric, pass_fail, range
+  unit            String?
+  minValue        Decimal? @db.Decimal(19, 4)
+  maxValue        Decimal? @db.Decimal(19, 4)
+  tolerance       Decimal? @db.Decimal(19, 4)
+  isMandatory     Boolean  @default(true)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  results QCResult[]
+
+  @@unique([branchId, testCode])
+  @@index([branchId])
+}
+
+model QCResult {
+  id            String    @id @default(uuid())
+  branchId      String
+  branch        Branch    @relation(fields: [branchId], references: [id])
+  resultCode    String    @default(uuid())
+  batchId       String
+  testId        String
+  test          QCTest    @relation(fields: [testId], references: [id])
+  stage         String    // incoming, in_process, final
+  measuredValue Decimal?  @db.Decimal(19, 4)
+  targetMin     Decimal?  @db.Decimal(19, 4)
+  targetMax     Decimal?  @db.Decimal(19, 4)
+  unit          String?
+  sampleSize    Int       @default(1)
+  defectsFound  Int       @default(0)
+  status        String    // passed, failed, pending, conditional
+  inspector     String
+  remarks       String?
+  testedAt      DateTime  @default(now())
+  approvedBy    String?
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([branchId, resultCode])
+  @@index([branchId])
+}
+
+// ===========================================
+// CRM
+// ===========================================
+
+model Lead {
+  id           String    @id @default(uuid())
+  branchId     String
+  branch       Branch    @relation(fields: [branchId], references: [id])
+  companyName  String
+  contactName  String
+  email        String?
+  phone        String
+  source       String    // website, referral, trade_show, cold_call, linkedin
+  stage        String    @default("new")
+  value        Decimal?  @db.Decimal(19, 4)
+  probability  Int?      @default(20)
+  assignedTo   String?
+  nextFollowup DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  opportunities Opportunity[]
+
+  @@index([branchId])
+}
+
+model Opportunity {
+  id            String   @id @default(uuid())
+  leadId        String
+  lead          Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  name          String
+  value         Decimal  @db.Decimal(19, 4)
+  probability   Int
+  stage         String
+  expectedClose DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ===========================================
+// FINANCE
+// ===========================================
+
+model Customer {
+  id          String   @id @default(uuid())
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  code        String
+  name        String
+  email       String?
+  phone       String?
+  address     String?
+  gstin       String?
+  creditLimit Decimal  @default(0) @db.Decimal(19, 4)
+  creditDays  Int      @default(30)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  invoices  Invoice[]
+  proformas ProformaInvoice[]
+  parts     Part[]
+  dispatches Dispatch[]
+
+  @@unique([branchId, code])
+  @@index([branchId])
+}
+
+model Invoice {
+  id          String   @id @default(uuid())
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  invoiceNo   String
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id])
+  orderId     String?  // Link to ProductionOrder (Order → Invoice)
+  order       ProductionOrder? @relation(fields: [orderId], references: [id])
+  dispatchId  String?  // Link to Dispatch (Dispatch → Invoice)
+  invoiceDate DateTime @default(now())
+  dueDate     DateTime
+  subtotal    Decimal  @db.Decimal(19, 4)
+  taxAmount   Decimal  @default(0) @db.Decimal(19, 4)
+  amount      Decimal  @db.Decimal(19, 4)
+  paidAmount  Decimal  @default(0) @db.Decimal(19, 4)
+  balance     Decimal  @db.Decimal(19, 4)
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  payments Payment[]
+
+  @@unique([branchId, invoiceNo])
+  @@index([branchId])
+  @@index([orderId])
+  @@index([dispatchId])
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  paymentNo   String   @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  amount      Decimal  @db.Decimal(19, 4)
+  paymentMode String   // cash, cheque, neft, upi, credit_note
+  paymentDate DateTime @default(now())
+  reference   String?
+  remarks     String?
+  recordedBy  String?
+  createdAt   DateTime @default(now())
+}
+
+// ===========================================
+// PROFORMA INVOICE
+// ===========================================
+
+model ProformaInvoice {
+  id         String   @id @default(uuid())
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  piNo       String
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  piDate     DateTime @default(now())
+  validUntil DateTime
+  subtotal   Decimal  @db.Decimal(19, 4)
+  taxAmount  Decimal  @default(0) @db.Decimal(19, 4)
+  grandTotal Decimal  @db.Decimal(19, 4)
+  status     String   @default("draft")
+  notes      String?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  items ProformaItem[]
+
+  @@unique([branchId, piNo])
+  @@index([branchId])
+}
+
+model ProformaItem {
+  id          String          @id @default(uuid())
+  proformaId  String
+  proforma    ProformaInvoice @relation(fields: [proformaId], references: [id], onDelete: Cascade)
+  partName    String
+  description String?
+  quantity    Int
+  rate        Decimal         @db.Decimal(19, 4)
+  amount      Decimal         @db.Decimal(19, 4)
+}
+
+// ===========================================
+// REEL MANAGEMENT (Core for Corrugated)
+// ===========================================
+
+model Reel {
+  id           String   @id @default(uuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  reelId       String   // Human-readable reel identifier (barcode)
+  gsm          Int      // Paper weight (80, 100, 120, 150, etc.)
+  bf           Int      // Bursting factor (14, 16, 18, 20, 22)
+  shade        String   // kraft, semi-kraft, white, golden
+  reelSize     Int      // Width in mm (1400, 1600, 1800, etc.)
+  weight       Decimal  @db.Decimal(19, 4)  // Initial weight in kg
+  balanceWeight Decimal @default(0) @db.Decimal(19, 4)  // Current remaining weight
+  supplierId   String?
+  supplier     Supplier? @relation(fields: [supplierId], references: [id])
+  lotNo        String?
+  poNo         String?
+  rate         Decimal? @db.Decimal(19, 4)  // Per kg rate
+  status       String   @default("available") // available, in_use, empty, damaged
+  location     String?  // Warehouse location
+  receivedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stockOuts    ReelStockOut[]
+
+  @@unique([branchId, reelId])
+  @@index([branchId])
+  @@index([status])
+  @@index([gsm, bf, shade])
+}
+
+model ReelStockOut {
+  id           String   @id @default(uuid())
+  branchId     String
+  reelId       String
+  reel         Reel     @relation(fields: [reelId], references: [id])
+  batchId      String?  // Production batch consuming this reel
+  batch        ProductionBatch? @relation(fields: [batchId], references: [id])
+  machineId    String?
+  machine      Machine? @relation(fields: [machineId], references: [id])
+  usedWeight   Decimal  @db.Decimal(19, 4)
+  location     String?  // Machine location after use
+  usedBy       String?  // Operator name/ID
+  remarks      String?
+  createdAt    DateTime @default(now())
+
+  @@index([reelId])
+  @@index([batchId])
+}
+
+model ReelProduction {
+  id           String   @id @default(uuid())
+  branchId     String
+  productionNo String
+  gsm          Int
+  bf           Int
+  shade        String
+  reelSize     Int
+  weight       Decimal  @db.Decimal(19, 4)
+  machineId    String?
+  operatorId   String?
+  shiftDate    DateTime @db.Date
+  shift        String   // A, B, C
+  status       String   @default("produced") // produced, tested, approved, rejected
+  remarks      String?
+  createdAt    DateTime @default(now())
+
+  @@index([branchId])
+  @@index([shiftDate])
+}
+
+// ===========================================
+// PRODUCTION STAGES (10-Stage Pipeline)
+// ===========================================
+
+model ProductionStage {
+  id           String   @id @default(uuid())
+  batchId      String
+  batch        ProductionBatch @relation(fields: [batchId], references: [id])
+  stageType    String   // corrugation, cutting, printing, pasting, lamination, creasing, punching, slotting, stitching, finish
+  machineId    String?
+  machine      Machine? @relation(fields: [machineId], references: [id])
+  operatorId   String?
+  operatorName String?
+  inputQty     Int      @default(0)
+  outputQty    Int      @default(0)
+  rejectedQty  Int      @default(0)
+  wastage      Decimal  @default(0) @db.Decimal(19, 4) // kg or sheets
+  startTime    DateTime?
+  endTime      DateTime?
+  duration     Int?     // Minutes
+  status       String   @default("pending") // pending, in_progress, completed, skipped
+  remarks      String?
+  glueUsed     Decimal? @db.Decimal(19, 4) // kg
+  inkUsed      Decimal? @db.Decimal(19, 4) // kg
+  wireUsed     Decimal? @db.Decimal(19, 4) // kg
+  shiftDate    DateTime? @db.Date
+  shift        String?  // A, B, C
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([batchId, stageType])
+  @@index([batchId])
+  @@index([stageType])
+  @@index([status])
+}
+
+// ===========================================
+// INVENTORY & MATERIALS
+// ===========================================
+
+model Material {
+  id           String   @id @default(uuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  code         String
+  name         String
+  category     String   // paper, chemical, ink, adhesive, consumable, packaging
+  unit         String   // kg, litre, sheet, meter, roll, pcs
+  currentStock Decimal  @default(0) @db.Decimal(19, 4)
+  minStock     Decimal  @default(0) @db.Decimal(19, 4)
+  maxStock     Decimal? @db.Decimal(19, 4)
+  reorderPoint Decimal? @db.Decimal(19, 4)
+  avgCost      Decimal  @default(0) @db.Decimal(19, 4)
+  location     String?  // warehouse location/bin
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stockMovements StockMovement[]
+  purchaseItems  PurchaseItem[]
+
+  @@unique([branchId, code])
+  @@index([branchId])
+  @@index([category])
+}
+
+model StockMovement {
+  id         String   @id @default(uuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+  type       String   // in, out, adjustment, transfer
+  quantity   Decimal  @db.Decimal(19, 4)
+  reference  String?  // PO number, batch number, etc.
+  remarks    String?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+
+  @@index([materialId])
+  @@index([type])
+}
+
+model Part {
+  id           String   @id @default(uuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  partNo       String
+  name         String
+  description  String?
+  category     String?  // box, carton, bag, sheet
+  dimensions   Json?    // {length, width, height, flute, gsm, bf, ply}
+  weight       Decimal? @db.Decimal(19, 4)
+  costPrice    Decimal? @db.Decimal(19, 4)
+  sellPrice    Decimal? @db.Decimal(19, 4)
+  customerId   String?  // Customer-specific part
+  customer     Customer? @relation(fields: [customerId], references: [id])
+  imageUrl     String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([branchId, partNo])
+  @@index([branchId])
+  @@index([customerId])
+}
+
+// ===========================================
+// SUPPLIERS & PURCHASING
+// ===========================================
+
+model Supplier {
+  id          String   @id @default(uuid())
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  code        String
+  name        String
+  email       String?
+  phone       String?
+  address     String?
+  gstin       String?
+  pan         String?
+  bankDetails Json?    // {bankName, accountNo, ifsc}
+  creditDays  Int      @default(30)
+  rating      Int?     // 1-5 stars
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+  reels          Reel[]
+
+  @@unique([branchId, code])
+  @@index([branchId])
+}
+
+model PurchaseOrder {
+  id          String   @id @default(uuid())
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  poNo        String
+  supplierId  String
+  supplier    Supplier @relation(fields: [supplierId], references: [id])
+  poDate      DateTime @default(now())
+  expectedDate DateTime?
+  status      String   @default("draft") // draft, sent, partial, received, cancelled
+  subtotal    Decimal  @default(0) @db.Decimal(19, 4)
+  taxAmount   Decimal  @default(0) @db.Decimal(19, 4)
+  totalAmount Decimal  @default(0) @db.Decimal(19, 4)
+  remarks     String?
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items PurchaseItem[]
+
+  @@unique([branchId, poNo])
+  @@index([branchId])
+  @@index([supplierId])
+}
+
+model PurchaseItem {
+  id          String        @id @default(uuid())
+  poId        String
+  po          PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  materialId  String
+  material    Material      @relation(fields: [materialId], references: [id])
+  quantity    Decimal       @db.Decimal(19, 4)
+  rate        Decimal       @db.Decimal(19, 4)
+  amount      Decimal       @db.Decimal(19, 4)
+  receivedQty Decimal       @default(0) @db.Decimal(19, 4)
+}
+
+// ===========================================
+// DISPATCH & DELIVERY
+// ===========================================
+
+model Dispatch {
+  id           String   @id @default(uuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  dcNo         String   // Delivery Challan Number
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id])
+  invoiceId    String?  // Linked invoice if any
+  dispatchDate DateTime @default(now())
+  vehicleNo    String?
+  driverName   String?
+  driverPhone  String?
+  transportMode String  @default("road") // road, rail, air, courier
+  remarks      String?
+  status       String   @default("pending") // pending, dispatched, in_transit, delivered
+  deliveredAt  DateTime?
+  receivedBy   String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items DispatchItem[]
+
+  @@unique([branchId, dcNo])
+  @@index([branchId])
+  @@index([customerId])
+}
+
+model DispatchItem {
+  id         String   @id @default(uuid())
+  dispatchId String
+  dispatch   Dispatch @relation(fields: [dispatchId], references: [id], onDelete: Cascade)
+  productName String
+  quantity   Int
+  unit       String   @default("pcs")
+  batchNo    String?
+  remarks    String?
+}
+
+// ===========================================
+// SHIFT MANAGEMENT
+// ===========================================
+
+model ShiftLog {
+  id            String   @id @default(uuid())
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  shift         String   // A, B, C or Morning, Evening, Night
+  shiftDate     DateTime @db.Date
+  handoverBy    String
+  handoverTo    String?
+  machineStatus Json?    // Array of {machineId, status, notes}
+  production    Json?    // {totalProduced, totalRejected, batches[]}
+  pendingIssues Json?    // Array of issues to pass on
+  remarks       String?
+  status        String   @default("in_progress") // in_progress, completed
+  completedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([branchId, shiftDate, shift])
+  @@index([branchId])
+  @@index([shiftDate])
+}
+
+// ===========================================
+// PHASE 12: ADVANCED FEATURES
+// ===========================================
+
+model BoxCosting {
+  id            String   @id @default(uuid())
+  branchId      String
+  partNo        String?  // Optional link to Part
+  boxLength     Int      // mm
+  boxWidth      Int      // mm
+  boxHeight     Int      // mm
+  ply           Int      // 3, 5, 7
+  flute         String   // A, B, C, BC, EB
+  gsm           Json     // {liner1, fluting1, liner2, fluting2, liner3}
+  bf            Json     // {liner1, fluting1, liner2, fluting2, liner3}
+  printType     String?  // none, 1color, 2color, 3color, 4color, offset
+  printArea     Decimal? @db.Decimal(19, 4) // sq.m
+  pasting       Boolean  @default(false)
+  lamination    Boolean  @default(false)
+  laminationType String? // matt, gloss, metalized
+  dieCut        Boolean  @default(false)
+  stitching     Boolean  @default(false)
+  
+  // Calculated outputs
+  deckle        Int?     // mm
+  cutSize       Int?     // mm
+  ply3Weight    Decimal? @db.Decimal(19, 4) // kg per 1000
+  ply5Weight    Decimal? @db.Decimal(19, 4)
+  paperCost     Decimal? @db.Decimal(19, 4)
+  processCost   Decimal? @db.Decimal(19, 4)
+  printCost     Decimal? @db.Decimal(19, 4)
+  finishingCost Decimal? @db.Decimal(19, 4)
+  totalCost     Decimal? @db.Decimal(19, 4)
+  margin        Decimal  @default(15) @db.Decimal(5, 2) // %
+  sellPrice     Decimal? @db.Decimal(19, 4)
+  
+  customerId    String?  // Customer-specific costing
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([partNo])
+}
+
+model TransportVehicle {
+  id            String   @id @default(uuid())
+  branchId      String
+  vehicleNo     String
+  type          String   // truck, pickup, tempo, container
+  capacity      Decimal  @db.Decimal(19, 4) // tons
+  ownerType     String   @default("owned") // owned, hired, contract
+  driverName    String?
+  driverPhone   String?
+  insuranceExpiry DateTime?
+  fitnessExpiry DateTime?
+  pollutionExpiry DateTime?
+  permitExpiry  DateTime?
+  lastService   DateTime?
+  nextService   DateTime?
+  odometerKm    Int?
+  status        String   @default("available") // available, on_trip, maintenance
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  maintenances  VehicleMaintenance[]
+  
+  @@unique([branchId, vehicleNo])
+  @@index([branchId])
+  @@index([status])
+}
+
+model VehicleMaintenance {
+  id           String   @id @default(uuid())
+  vehicleId    String
+  vehicle      TransportVehicle @relation(fields: [vehicleId], references: [id])
+  type         String   // oil_change, tire, brake, engine, body, wash, other
+  description  String?
+  cost         Decimal  @db.Decimal(19, 4)
+  odometerKm   Int?
+  serviceDate  DateTime @db.Date
+  nextDueKm    Int?
+  nextDueDate  DateTime? @db.Date
+  vendorName   String?
+  billNo       String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([vehicleId])
+  @@index([serviceDate])
+}
+
+model StaffAdvance {
+  id           String   @id @default(uuid())
+  branchId     String
+  staffId      String
+  amount       Decimal  @db.Decimal(19, 4)
+  purpose      String?
+  requestDate  DateTime @default(now())
+  approvedBy   String?
+  approvedAt   DateTime?
+  status       String   @default("pending") // pending, approved, rejected, recovered
+  recoveryType String?  // lump_sum, monthly, weekly
+  recoveryPer  Decimal? @db.Decimal(19, 4) // Per period
+  recovered    Decimal  @default(0) @db.Decimal(19, 4)
+  balance      Decimal  @db.Decimal(19, 4)
+  isPaused     Boolean  @default(false)
+  remarks      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([staffId])
+  @@index([status])
+}
+
+// ===========================================
+// MARKETING & SALES LEADS
+// ===========================================
+
+// Website Lead Capture - B2B Sales Pipeline (distinct from factory-side CRM Lead)
+model WebsiteLead {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String?
+  company     String
+  industry    String   // Industry vertical
+  revenueband String   // Revenue band selection
+  pain        String   // Primary pain point
+  urgency     String   // Decision timeline
+  role        String   // Decision maker role
+  score       Int      @default(0) // Lead score (0-100)
+  status      String   @default("NEW") // NEW, CONTACTED, QUALIFIED, DEMO_SCHEDULED, PROPOSAL, WON, LOST
+  source      String?  // Where lead came from (homepage_cta, sticky_cta, pricing_page, etc.)
+  notes       String?  // Sales notes
+  assignedToId String? // Assigned internal user
+  assignedTo  InternalUser? @relation("WebsiteLeadAssignee", fields: [assignedToId], references: [id])
+  lastContact DateTime?
+  nextFollowUp DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([industry])
+  @@index([score])
+  @@index([createdAt])
+  @@index([assignedToId])
+
+  @@map("website_leads")
+
+  stakeholders LeadStakeholder[]
+  signals      LeadSignal[]
+  aiConversations AIConversation[]
+  aiSignals    AISignal[] @relation("AISignals")
+}
+
+// Multi-stakeholder mapping for B2B sales
+model LeadStakeholder {
+  id            String      @id @default(uuid())
+  websiteLeadId String
+  websiteLead   WebsiteLead @relation(fields: [websiteLeadId], references: [id], onDelete: Cascade)
+  name          String
+  role          String      // CEO, COO, CFO, CTO, Plant Head, IT Head, Purchase, Other
+  email         String?
+  phone         String?
+  decisionPower String      @default("EVALUATOR") // FINAL, INFLUENCER, EVALUATOR, GATEKEEPER
+  linkedIn      String?
+  notes         String?
+  createdAt     DateTime    @default(now())
+
+  @@index([websiteLeadId])
+  @@map("lead_stakeholders")
+}
+
+// Lead engagement signals for scoring
+model LeadSignal {
+  id            String      @id @default(uuid())
+  websiteLeadId String
+  websiteLead   WebsiteLead @relation(fields: [websiteLeadId], references: [id], onDelete: Cascade)
+  signalType    String      // PAGE_VIEW, DOWNLOAD, DEMO_REQUEST, EMAIL_OPEN, EMAIL_CLICK, WHATSAPP, CALL, MEETING
+  signalValue   String?     // Page name, document name, etc.
+  score         Int         @default(0)
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+
+  @@index([websiteLeadId])
+  @@index([signalType])
+  @@map("lead_signals")
+}
+
+// NDA signing for invite-only demo flow
+model NDA {
+  id            String     @id @default(uuid())
+  crmCompanyId  String
+  crmCompany    CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  signedBy      String     // Name of signer
+  signerEmail   String
+  signerTitle   String?
+  signedAt      DateTime?
+  documentUrl   String?    // Signed document storage
+  templateUsed  String     @default("STANDARD")
+  status        String     @default("PENDING") // PENDING, SENT, SIGNED, EXPIRED, REJECTED
+  expiresAt     DateTime
+  ipAddress     String?
+  createdAt     DateTime   @default(now())
+
+  @@index([crmCompanyId])
+  @@index([status])
+  @@map("ndas")
+}
+
+// Demo booking for qualified leads
+model DemoBooking {
+  id            String     @id @default(uuid())
+  crmCompanyId  String
+  crmCompany    CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  websiteLeadId String?
+  scheduledAt   DateTime
+  duration      Int        @default(60) // minutes
+  demoType      String     @default("DISCOVERY") // DISCOVERY, FULL_DEMO, SANDBOX, EXECUTIVE_BRIEF
+  conductedById String?
+  conductedBy   InternalUser? @relation("DemoConductor", fields: [conductedById], references: [id])
+  meetingUrl    String?
+  industryFocus String?    // Which industry demo script
+  attendees     Json?      // Array of names/roles
+  notes         String?
+  outcome       String?    // INTERESTED, NOT_FIT, FOLLOW_UP, PROPOSAL_REQUESTED
+  status        String     @default("SCHEDULED") // SCHEDULED, COMPLETED, NO_SHOW, RESCHEDULED, CANCELLED
+  completedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([crmCompanyId])
+  @@index([scheduledAt])
+  @@index([status])
+  @@map("demo_bookings")
+}
+
+// Proposal/Quote generation
+model Proposal {
+  id            String     @id @default(uuid())
+  proposalNo    String     @unique
+  crmCompanyId  String
+  crmCompany    CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  dealId        String?
+  deal          Deal?      @relation(fields: [dealId], references: [id])
+  title         String
+  subtotal      Decimal    @db.Decimal(19, 4)
+  discount      Decimal    @default(0) @db.Decimal(19, 4)
+  tax           Decimal    @db.Decimal(19, 4)
+  total         Decimal    @db.Decimal(19, 4)
+  currency      String     @default("INR")
+  validUntil    DateTime
+  status        String     @default("DRAFT") // DRAFT, SENT, VIEWED, ACCEPTED, REJECTED, EXPIRED
+  pdfUrl        String?
+  sentAt        DateTime?
+  viewedAt      DateTime?
+  acceptedAt    DateTime?
+  notes         String?
+  termsConditions String?
+  createdById   String?
+  createdBy     InternalUser? @relation("ProposalCreator", fields: [createdById], references: [id])
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  items         ProposalItem[]
+  contract      Contract?
+
+  @@index([crmCompanyId])
+  @@index([status])
+  @@map("proposals")
+}
+
+model ProposalItem {
+  id          String   @id @default(uuid())
+  proposalId  String
+  proposal    Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  itemType    String   // LICENSE, ONBOARDING, ADDON, SERVICE
+  description String
+  quantity    Int      @default(1)
+  unit        String   @default("user")
+  unitPrice   Decimal  @db.Decimal(19, 4)
+  amount      Decimal  @db.Decimal(19, 4)
+  billingCycle String? // MONTHLY, QUARTERLY, ANNUAL, ONE_TIME
+
+  @@index([proposalId])
+  @@map("proposal_items")
+}
+
+// Contract management
+model Contract {
+  id            String     @id @default(uuid())
+  contractNo    String     @unique
+  crmCompanyId  String
+  crmCompany    CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  proposalId    String?    @unique
+  proposal      Proposal?  @relation(fields: [proposalId], references: [id])
+  title         String
+  contractType  String     @default("SUBSCRIPTION") // SUBSCRIPTION, SERVICE, NDA, PARTNERSHIP
+  totalValue    Decimal    @db.Decimal(19, 4)
+  currency      String     @default("INR")
+  startDate     DateTime
+  endDate       DateTime
+  autoRenew     Boolean    @default(true)
+  renewalTerms  String?
+  signedAt      DateTime?
+  signedBy      String?
+  documentUrl   String?
+  status        String     @default("DRAFT") // DRAFT, SENT, NEGOTIATION, SIGNED, ACTIVE, EXPIRED, TERMINATED
+  createdById   String?
+  createdBy     InternalUser? @relation("ContractCreator", fields: [createdById], references: [id])
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([crmCompanyId])
+  @@index([status])
+  @@index([endDate])
+  @@map("contracts")
+}
+
+// ===========================================
+// INTERNAL OS - RBAC & AUTH
+// ===========================================
+
+// Customer Roles (per tenant)
+enum CustomerRole {
+  OWNER
+  MANAGER
+  SUPERVISOR
+  OPERATOR
+  VIEWER
+  AUDITOR
+}
+
+// Internal Staff Roles (company operations)
+enum InternalRole {
+  FOUNDER           // Global admin, full access
+  SALES_DIRECTOR    // Full CRM access
+  SDR               // Own leads only
+  FINANCE           // Billing & revenue
+  IMPLEMENTATION    // Onboarding & success
+  SUPPORT           // Tickets & support
+  CUSTOMER_SUCCESS  // Customer health
+  ANALYST           // Read-only analytics
+  DEV_ADMIN         // System administration
+}
+
+// Internal staff users (separate from customer users)
+model InternalUser {
+  id          String       @id @default(uuid())
+  email       String       @unique
+  password    String
+  name        String
+  role        InternalRole
+  avatar      String?
+  phone       String?
+  isActive    Boolean      @default(true)
+  mfaEnabled  Boolean      @default(false)
+  mfaSecret   String?
+  mfaBackupCodes String[]   @default([]) // Hashed backup codes
+  lastLogin   DateTime?
+  failedLogins Int         @default(0)
+  lockedUntil DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relations
+  assignedLeads     WebsiteLead[]  @relation("WebsiteLeadAssignee")
+  ownedCompanies    CRMCompany[]   @relation("CompanyOwner")
+  assignedDeals     Deal[]         @relation("DealOwner")
+  activities        Activity[]     @relation("ActivityUser")
+  createdTickets    Ticket[]       @relation("TicketCreator")
+  assignedTickets   Ticket[]       @relation("TicketAssignee")
+  ticketComments    TicketComment[]
+  auditLogs         InternalAuditLog[] @relation("InternalAuditUser")
+  conductedDemos    DemoBooking[]  @relation("DemoConductor")
+  createdProposals  Proposal[]     @relation("ProposalCreator")
+  createdContracts  Contract[]     @relation("ContractCreator")
+  aiConversations   AIConversation[] @relation("AIConversationAssignee")
+
+  @@index([role])
+  @@index([isActive])
+}
+
+// ===========================================
+// INTERNAL OS - CRM & SALES
+// ===========================================
+
+// CRM Company (prospect/customer organization)
+model CRMCompany {
+  id            String   @id @default(uuid())
+  name          String
+  legalName     String?
+  industry      String
+  website       String?
+  employeeCount String?
+  annualRevenue String?
+  address       String?
+  city          String?
+  state         String?
+  country       String   @default("India")
+  pincode       String?
+  source        String?  // How they found us
+  status        String   @default("PROSPECT") // PROSPECT, CUSTOMER, CHURNED
+  ownerId       String?
+  owner         InternalUser? @relation("CompanyOwner", fields: [ownerId], references: [id])
+  convertedFrom String?  // Lead ID if converted
+  customerId    String?  // Link to Company tenant if customer
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  contacts      CRMContact[]
+  deals         Deal[]
+  activities    Activity[]
+  notes         Note[]
+  subscriptions Subscription[]
+  tickets       Ticket[]
+  healthScores  CustomerHealth[]
+  ndas          NDA[]
+  demos         DemoBooking[]
+  proposals     Proposal[]
+  contracts     Contract[]
+  aiConversations AIConversation[] @relation("AIConversations")
+  aiSignals     AISignal[]       @relation("AISignals")
+  accountContext AccountContext?
+
+  @@index([status])
+  @@index([ownerId])
+  @@index([industry])
+}
+
+// CRM Contact (person at a company)
+model CRMContact {
+  id          String     @id @default(uuid())
+  companyId   String
+  company     CRMCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  phone       String?
+  title       String?
+  department  String?
+  isPrimary   Boolean    @default(false)
+  status      String     @default("ACTIVE")
+  linkedIn    String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  deals       Deal[]
+  activities  Activity[]
+  aiConversations AIConversation[]
+
+  @@index([companyId])
+  @@index([email])
+}
+
+// Sales Deal/Opportunity
+model Deal {
+  id            String      @id @default(uuid())
+  title         String
+  companyId     String
+  company       CRMCompany  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId     String?
+  contact       CRMContact? @relation(fields: [contactId], references: [id])
+  value         Decimal     @db.Decimal(19, 4)
+  currency      String      @default("INR")
+  stage         String      @default("LEAD") // LEAD, QUALIFIED, STRATEGY_CALL, DEMO, PROPOSAL, NEGOTIATION, WON, LOST
+  probability   Int         @default(10)
+  expectedClose DateTime?
+  actualClose   DateTime?
+  wonLost       String?     // WON, LOST
+  lostReason    String?
+  ownerId       String?
+  owner         InternalUser? @relation("DealOwner", fields: [ownerId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  activities    Activity[]
+  proposals     Proposal[]
+
+  @@index([stage])
+  @@index([ownerId])
+  @@index([companyId])
+  @@index([expectedClose])
+}
+
+// Activity (calls, emails, meetings, tasks)
+model Activity {
+  id          String       @id @default(uuid())
+  type        String       // CALL, EMAIL, MEETING, NOTE, TASK
+  subject     String
+  description String?
+  dueDate     DateTime?
+  completedAt DateTime?
+  outcome     String?
+  companyId   String?
+  company     CRMCompany?  @relation(fields: [companyId], references: [id])
+  contactId   String?
+  contact     CRMContact?  @relation(fields: [contactId], references: [id])
+  dealId      String?
+  deal        Deal?        @relation(fields: [dealId], references: [id])
+  userId      String
+  user        InternalUser @relation("ActivityUser", fields: [userId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([type])
+  @@index([userId])
+  @@index([companyId])
+  @@index([dealId])
+}
+
+// Notes on companies
+model Note {
+  id        String     @id @default(uuid())
+  companyId String
+  company   CRMCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  content   String
+  authorId  String
+  createdAt DateTime   @default(now())
+
+  @@index([companyId])
+}
+
+// ===========================================
+// INTERNAL OS - BILLING & SUBSCRIPTIONS
+// ===========================================
+
+model Subscription {
+  id              String     @id @default(uuid())
+  crmCompanyId    String
+  crmCompany      CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  planName        String
+  planTier        String     // SMB, GROWTH, ENTERPRISE
+  status          String     @default("ACTIVE") // ACTIVE, PAUSED, CANCELLED, EXPIRED
+  monthlyFee      Decimal    @db.Decimal(19, 4)
+  onboardingFee   Decimal    @db.Decimal(19, 4) @default(0)
+  billingCycle    String     @default("MONTHLY") // MONTHLY, QUARTERLY, ANNUAL
+  startDate       DateTime
+  endDate         DateTime?
+  nextBillingDate DateTime
+  autoRenew       Boolean    @default(true)
+  paymentMethod   String?
+  razorpaySubId   String?
+  cancellationReason String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  invoices        SaasInvoice[]
+
+  @@index([crmCompanyId])
+  @@index([status])
+  @@index([nextBillingDate])
+}
+
+// SaaS Invoice (distinct from factory-side customer Invoice)
+model SaasInvoice {
+  id              String       @id @default(uuid())
+  subscriptionId  String
+  subscription    Subscription @relation(fields: [subscriptionId], references: [id])
+  invoiceNumber   String       @unique
+  lineItems       Json?        // Array of line items
+  subtotal        Decimal      @db.Decimal(19, 4)
+  tax             Decimal      @db.Decimal(19, 4)
+  total           Decimal      @db.Decimal(19, 4)
+  currency        String       @default("INR")
+  status          String       @default("PENDING") // PENDING, PAID, OVERDUE, CANCELLED, REFUNDED
+  dueDate         DateTime
+  paidAt          DateTime?
+  paymentMethod   String?
+  paymentRef      String?
+  pdfUrl          String?
+  notes           String?
+  createdAt       DateTime     @default(now())
+
+  @@index([subscriptionId])
+  @@index([status])
+  @@index([dueDate])
+
+  @@map("saas_invoices")
+}
+
+// ===========================================
+// INTERNAL OS - SUPPORT & TICKETING
+// ===========================================
+
+model Ticket {
+  id            String        @id @default(uuid())
+  ticketNumber  String        @unique
+  crmCompanyId  String
+  crmCompany    CRMCompany    @relation(fields: [crmCompanyId], references: [id])
+  contactEmail  String
+  subject       String
+  description   String
+  category      String        // BUG, FEATURE_REQUEST, QUESTION, BILLING, INTEGRATION, OTHER
+  severity      String        @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  priority      String        @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  status        String        @default("OPEN") // OPEN, IN_PROGRESS, WAITING_CUSTOMER, WAITING_INTERNAL, RESOLVED, CLOSED
+  assignedToId  String?
+  assignedTo    InternalUser? @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  createdById   String?
+  createdBy     InternalUser? @relation("TicketCreator", fields: [createdById], references: [id])
+  slaDeadline   DateTime?
+  slaBreach     Boolean       @default(false)
+  resolution    String?
+  rootCause     String?
+  firstResponse DateTime?
+  resolvedAt    DateTime?
+  closedAt      DateTime?
+  satisfactionScore Int?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  comments      TicketComment[]
+
+  @@index([status])
+  @@index([severity])
+  @@index([crmCompanyId])
+  @@index([assignedToId])
+}
+
+model TicketComment {
+  id         String       @id @default(uuid())
+  ticketId   String
+  ticket     Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     InternalUser @relation(fields: [authorId], references: [id])
+  content    String
+  isInternal Boolean      @default(false) // Internal note vs customer-visible
+  createdAt  DateTime     @default(now())
+
+  @@index([ticketId])
+}
+
+// ===========================================
+// INTERNAL OS - CUSTOMER SUCCESS
+// ===========================================
+
+model CustomerHealth {
+  id              String     @id @default(uuid())
+  crmCompanyId    String
+  crmCompany      CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  healthScore     Int        // 0-100
+  adoptionScore   Int        // Platform usage
+  engagementScore Int        // Login frequency, feature usage
+  outcomeScore    Int        // Achieving stated goals
+  riskLevel       String     @default("GREEN") // GREEN, YELLOW, RED
+  renewalLikelihood Int      // 0-100%
+  expansionPotential Int     // 0-100%
+  lastAssessment  DateTime   @default(now())
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([crmCompanyId])
+  @@index([riskLevel])
+  @@unique([crmCompanyId, lastAssessment])
+}
+
+// ===========================================
+// INTERNAL OS - AUDIT & COMPLIANCE
+// ===========================================
+
+// Internal OS Audit Log - Immutable audit for Internal Operations (distinct from factory AuditLog)
+model InternalAuditLog {
+  id           String        @id @default(uuid())
+  timestamp    DateTime      @default(now())
+  userId       String?
+  user         InternalUser? @relation("InternalAuditUser", fields: [userId], references: [id])
+  userEmail    String?       // Captured at time of action
+  tenantId     String?       // Customer tenant if applicable
+  action       String        // LOGIN, LOGOUT, CREATE, READ, UPDATE, DELETE, EXPORT, ADMIN_OVERRIDE
+  resource     String        // Entity type (User, Lead, Deal, Invoice, etc.)
+  resourceId   String?
+  details      Json?         // Additional context
+  changes      Json?         // Before/after for updates
+  ipAddress    String?
+  userAgent    String?
+  success      Boolean       @default(true)
+  errorMessage String?
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([timestamp])
+  @@index([tenantId])
+
+  @@map("internal_audit_logs")
+}
+
+// ===========================================
+// AI SALES WORKFORCE ENGINE
+// ===========================================
+
+// AI Agent Conversations
+model AIConversation {
+  id              String     @id @default(uuid())
+  agentType       String     // SDR, PRE_SALES, DEAL, NURTURE, RETENTION
+  channel         String     // EMAIL, WHATSAPP, CHAT, VOICE
+  websiteLeadId   String?
+  websiteLead     WebsiteLead? @relation(fields: [websiteLeadId], references: [id])
+  crmCompanyId    String?
+  crmCompany      CRMCompany?  @relation("AIConversations", fields: [crmCompanyId], references: [id])
+  contactId       String?
+  contact         CRMContact?  @relation(fields: [contactId], references: [id])
+  language        String     @default("en") // en, hi, ta
+  status          String     @default("ACTIVE") // ACTIVE, PAUSED, CLOSED
+  summary         String?
+  sentiment       String?    // POSITIVE, NEUTRAL, NEGATIVE
+  dealStage       String?
+  assignedUserId  String?
+  assignedUser    InternalUser? @relation("AIConversationAssignee", fields: [assignedUserId], references: [id])
+  messages        AIMessage[]
+  signals         AISignal[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([agentType])
+  @@index([channel])
+  @@index([websiteLeadId])
+  @@index([crmCompanyId])
+  @@index([status])
+  @@map("ai_conversations")
+}
+
+// AI Conversation Messages
+model AIMessage {
+  id              String   @id @default(uuid())
+  conversationId  String
+  conversation    AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role            String   // AGENT, USER, SYSTEM
+  content         String   @db.Text
+  language        String   @default("en")
+  sentiment       String?  // POSITIVE, NEUTRAL, NEGATIVE
+  intent          String?  // INQUIRY, OBJECTION, INTEREST, DECISION, COMPLAINT
+  confidence      Float?
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([role])
+  @@map("ai_messages")
+}
+
+// AI Detected Signals
+model AISignal {
+  id              String   @id @default(uuid())
+  conversationId  String?
+  conversation    AIConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  websiteLeadId   String?
+  websiteLead     WebsiteLead? @relation("AISignals", fields: [websiteLeadId], references: [id])
+  crmCompanyId    String?
+  crmCompany      CRMCompany? @relation("AISignals", fields: [crmCompanyId], references: [id])
+  signalType      String   // INTENT, OBJECTION, COMPETITOR, BUDGET, DECISION_CRITERIA, RISK, EXPANSION
+  signalValue     String
+  confidence      Float    @default(0.5)
+  impact          String?  // HIGH, MEDIUM, LOW
+  actionRequired  Boolean  @default(false)
+  actionTaken     Boolean  @default(false)
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  @@index([signalType])
+  @@index([websiteLeadId])
+  @@index([crmCompanyId])
+  @@map("ai_signals")
+}
+
+// Account Intelligence Context
+model AccountContext {
+  id                  String     @id @default(uuid())
+  crmCompanyId        String     @unique
+  crmCompany          CRMCompany @relation(fields: [crmCompanyId], references: [id])
+  
+  // Stakeholder Mapping
+  economicBuyerId     String?    // Who controls budget
+  technicalBuyerId    String?    // Who evaluates tech
+  championId          String?    // Internal advocate
+  blockerId           String?    // Potential objector
+  stakeholderMap      Json?      // Full influence mapping
+  
+  // Scoring
+  threadingScore      Int        @default(0)  // 0-100, multi-stakeholder engagement
+  heatIndex           Int        @default(50) // 0-100, relationship warmth
+  buyingStage         String     @default("AWARENESS") // AWARENESS, INTEREST, EVALUATION, DECISION, NEGOTIATION
+  
+  // Risk Flags
+  ghosting            Boolean    @default(false) // No response > 14 days
+  priceProbing        Boolean    @default(false) // Repeated price questions
+  passiveInterest     Boolean    @default(false) // Opens but no action
+  techCuriosityOnly   Boolean    @default(false) // Tech questions, no business
+  nonEconomicBuyer    Boolean    @default(false) // Contact lacks authority
+  
+  // Intelligence
+  decisionCriteria    Json?
+  competitorMentions  String[]   @default([])
+  budgetSignals       Json?
+  expansionSignals    Json?
+  
+  // Renewal
+  churnProbability    Int?       // 0-100%
+  renewalReadiness    Int?       // 0-100%
+  lastEngagement      DateTime?
+  nextBestAction      String?
+  
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  @@index([buyingStage])
+  @@index([heatIndex])
+  @@map("account_contexts")
+}
+
+// AI Agent Templates (Reusable content)
+model AITemplate {
+  id              String   @id @default(uuid())
+  name            String
+  category        String   // EMAIL, WHATSAPP, SCRIPT, OBJECTION
+  agentType       String   // SDR, PRE_SALES, DEAL, NURTURE, RETENTION
+  industry        String?  // NULL = universal
+  language        String   @default("en")
+  subject         String?
+  content         String   @db.Text
+  variables       String[] @default([])
+  isActive        Boolean  @default(true)
+  usageCount      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([name, agentType, language])
+  @@index([category])
+  @@index([agentType])
+  @@map("ai_templates")
+}
+
+// ===========================================
+// AI REVENUE ENGINE MODELS
+// ===========================================
+
+// AI-discovered prospects
+model AIProspect {
+  id            String   @id @default(uuid())
+  branchId      String
+  companyName   String
+  industry      String
+  score         Float    // 0-100
+  signals       Json     // pain points, tech stack, etc.
+  contacts      Json     // [{name, title, email}]
+  confidence    Float    // 0-1
+  source        String   // enrichment provider
+  status        String   @default("new") // new, contacted, qualified, disqualified
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  outreaches    AIOutreach[]
+  meetings      AIMeeting[]
+
+  @@index([branchId, status])
+  @@index([branchId, score])
+  @@map("ai_prospects")
+}
+
+// AI outreach sequences
+model AIOutreach {
+  id            String    @id @default(uuid())
+  branchId      String
+  prospectId    String
+  prospect      AIProspect @relation(fields: [prospectId], references: [id])
+  sequence      Int       // step in cadence
+  channel       String    // email, linkedin
+  content       String    @db.Text
+  contentHash   String?   // for deduplication
+  sentAt        DateTime?
+  openedAt      DateTime?
+  repliedAt     DateTime?
+  status        String    @default("pending") // pending, sent, opened, replied, paused
+  createdAt     DateTime  @default(now())
+
+  @@index([branchId, status])
+  @@index([branchId, prospectId])
+  @@map("ai_outreaches")
+}
+
+// AI-scheduled meetings
+model AIMeeting {
+  id            String   @id @default(uuid())
+  branchId      String
+  prospectId    String
+  prospect      AIProspect @relation(fields: [prospectId], references: [id])
+  scheduledAt   DateTime
+  timezone      String   @default("Asia/Kolkata")
+  calendarLink  String
+  transcript    String?  @db.Text
+  outcome       String?  // scheduled, completed, no_show, rescheduled
+  nextSteps     Json?
+  createdAt     DateTime @default(now())
+
+  @@index([branchId])
+  @@index([scheduledAt])
+  @@map("ai_meetings")
+}
+// AI usage quotas per tenant
+model AIUsageQuota {
+  id            String   @id @default(uuid())
+  branchId      String   @unique
+  tier          String   @default("starter") // starter, growth, enterprise
+  usedThisMonth Int      @default(0)
+  resetAt       DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("ai_usage_quotas")
+}

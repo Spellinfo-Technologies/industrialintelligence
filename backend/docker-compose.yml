@@ -1,0 +1,39 @@
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:16-alpine
+    container_name: industrial-db
+    environment:
+      POSTGRES_USER: industrial
+      POSTGRES_PASSWORD: industrial_secret_2025
+      POSTGRES_DB: industrial_intelligence
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U industrial -d industrial_intelligence"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # NestJS Backend
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: industrial-api
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://industrial:industrial_secret_2025@db:5432/industrial_intelligence
+      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-change-in-production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

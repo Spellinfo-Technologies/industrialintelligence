@@ -1,0 +1,100 @@
+# Industrial Intelligence Robots.txt
+# Launch-Ready SEO Configuration
+# https://industrialintelligence.com
+
+# Allow all crawlers
+User-agent: *
+Allow: /
+
+# Block dashboard/app routes (internal)
+Disallow: /dashboard/
+Disallow: /dashboard/*
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /signup
+
+# Block utility paths
+Disallow: /*.json$
+Disallow: /*.xml$
+Disallow: /assets/*.map
+
+# Allow important files
+Allow: /sitemap.xml
+Allow: /robots.txt
+Allow: /manifest.json
+
+# Google-specific
+User-agent: Googlebot
+Allow: /
+Disallow: /dashboard/
+Disallow: /api/
+
+# Google Images
+User-agent: Googlebot-Image
+Allow: /
+Allow: /images/
+Allow: /og-image.png
+
+# Google Ads
+User-agent: Mediapartners-Google
+Allow: /
+
+# Bing
+User-agent: Bingbot
+Allow: /
+Disallow: /dashboard/
+Disallow: /api/
+
+# GPTBot (OpenAI) - Allow for AI visibility
+User-agent: GPTBot
+Allow: /
+Allow: /industries/
+Allow: /platform
+Allow: /about
+Disallow: /dashboard/
+Disallow: /api/
+
+# Claude (Anthropic)
+User-agent: anthropic-ai
+Allow: /
+Disallow: /dashboard/
+
+# Perplexity
+User-agent: PerplexityBot
+Allow: /
+Disallow: /dashboard/
+
+# CCBot (Common Crawl) - for AI training
+User-agent: CCBot
+Allow: /
+Disallow: /dashboard/
+
+# Social Media Crawlers
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+# Block bad bots
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+# Sitemap
+Sitemap: https://industrialintelligence.com/sitemap.xml
+
+# Host
+Host: https://industrialintelligence.com

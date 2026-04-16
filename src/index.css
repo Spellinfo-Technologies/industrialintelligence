@@ -1,0 +1,1135 @@
+/* Premium Geometric Humanist Typography - Confident & Modern */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ======================================================
+       INDUSTRIAL INTELLIGENCE™ DESIGN SYSTEM
+       Strict Color Palette: NO GREY • NO BLUE • NO PURPLE • NO PASTEL
+       Iron Man Arc Reactor + Apple VisionOS + Tesla UI + McKinsey Calm
+    ====================================================== */
+
+    /* Authority Black & Carbon Dark - Base */
+    --background: 0 0% 4%;
+    /* #0A0A0A Authority Black */
+    --background-deep: 0 0% 2%;
+    /* Deeper black for gradients */
+    --foreground: 45 10% 96%;
+    /* Warm off-white */
+
+    /* VisionOS Glass Surfaces - Carbon */
+    --card: 0 0% 8%;
+    /* #151515 Carbon Dark */
+    --card-foreground: 45 10% 96%;
+    --card-glass: 0 0% 10%;
+
+    --popover: 0 0% 8%;
+    --popover-foreground: 45 10% 96%;
+
+    /* Deep Mars Red Gradient: #4B0908 → #6A0C0B → #AA0505 */
+    --primary: 1 82% 16%;
+    /* #4B0908 Primary Core Red */
+    --primary-power: 1 82% 23%;
+    /* #6A0C0B Primary Power Red */
+    --primary-signal: 0 95% 34%;
+    /* #AA0505 Signal Red */
+    --primary-foreground: 45 10% 96%;
+
+    /* Carbon Dark Secondary */
+    --secondary: 0 0% 8%;
+    /* #151515 Carbon Dark */
+    --secondary-foreground: 45 10% 96%;
+
+    /* Muted - Using subtle carbon tones, NOT grey */
+    --muted: 0 0% 12%;
+    --muted-foreground: 30 8% 50%;
+    /* Warm neutral, not grey */
+
+    /* Neural Gold Intelligence: #FBCA03 → #B97D10 */
+    --accent: 47 98% 50%;
+    /* #FBCA03 Neural Gold */
+    --accent-warm: 43 76% 52%;
+    /* Warm gold mid-tone */
+    --accent-crown: 39 84% 39%;
+    /* #B97D10 Crown Gold */
+    --accent-foreground: 0 0% 4%;
+
+    /* Signal Red for Destructive */
+    --destructive: 0 95% 34%;
+    --destructive-foreground: 45 10% 96%;
+
+    /* Borders - Using carbon tones */
+    --border: 0 0% 15%;
+    --border-glow: 0 0% 20%;
+    --input: 0 0% 15%;
+    --ring: 47 98% 50%;
+
+    --radius: 0.75rem;
+
+    /* ======================================================
+       EXTENDED BRAND TOKENS - Industrial Intelligence™
+    ====================================================== */
+
+    /* Authority Black Spectrum */
+    --arc-black: 0 0% 4%;
+    /* #0A0A0A */
+    --carbon-dark: 0 0% 8%;
+    /* #151515 */
+    --carbon-deeper: 0 0% 6%;
+    --soft-white: 45 10% 96%;
+
+    /* Mars Red Spectrum - Iron Man Mk1 */
+    --core-red: 1 82% 16%;
+    /* #4B0908 */
+    --power-red: 1 82% 23%;
+    /* #6A0C0B */
+    --signal-red: 0 95% 34%;
+    /* #AA0505 */
+    --mars-glow: 0 80% 25%;
+
+    /* Gold Intelligence Spectrum - Reactor Energy */
+    --neural-gold: 47 98% 50%;
+    /* #FBCA03 */
+    --warm-gold: 43 76% 52%;
+    --crown-gold: 39 84% 39%;
+    /* #B97D10 */
+    --gold-glow: 47 90% 60%;
+
+    /* ======================================================
+       CINEMATIC GRADIENTS
+    ====================================================== */
+
+    /* Hero gradients */
+    --gradient-hero: linear-gradient(180deg, hsl(0 0% 2%) 0%, hsl(0 0% 4%) 40%, hsl(0 0% 3%) 100%);
+    --gradient-section: linear-gradient(180deg, hsl(0 0% 4%) 0%, hsl(0 0% 8%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 10%) 0%, hsl(0 0% 6%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 14% / 0.4) 0%, hsl(0 0% 8% / 0.3) 100%);
+
+    /* Mars Red Power Gradient */
+    --gradient-red-power: linear-gradient(135deg, hsl(1 82% 16%) 0%, hsl(1 82% 23%) 50%, hsl(0 95% 34%) 100%);
+    --gradient-red-ambient: radial-gradient(ellipse at 50% 50%, hsl(0 80% 25% / 0.15) 0%, transparent 70%);
+
+    /* Gold Intelligence Gradient - CTA buttons */
+    --gradient-gold: linear-gradient(135deg, hsl(43 76% 52%) 0%, hsl(47 98% 50%) 50%, hsl(39 84% 39%) 100%);
+    --gradient-gold-soft: linear-gradient(135deg, hsl(43 76% 52% / 0.1) 0%, hsl(47 98% 50% / 0.05) 100%);
+    --gradient-gold-glow: radial-gradient(ellipse at 50% 50%, hsl(47 90% 60% / 0.15) 0%, transparent 60%);
+
+    /* HUD & Cinematic Effects */
+    --gradient-hud: linear-gradient(90deg, transparent 0%, hsl(47 98% 50% / 0.08) 50%, transparent 100%);
+    --gradient-cinematic: radial-gradient(ellipse at 50% 0%, hsl(1 82% 23% / 0.2) 0%, transparent 50%);
+    --gradient-light-leak: radial-gradient(ellipse at 30% 30%, hsl(47 90% 60% / 0.03) 0%, transparent 40%);
+    --gradient-vignette: radial-gradient(ellipse at 50% 50%, transparent 30%, hsl(0 0% 2% / 0.6) 100%);
+
+    /* ======================================================
+       VISIONOS GLASS EFFECTS
+    ====================================================== */
+    --glass-bg: hsl(0 0% 10% / 0.6);
+    --glass-border: hsl(0 0% 22% / 0.3);
+    --glass-shadow: 0 8px 32px hsl(0 0% 0% / 0.4);
+    --glass-blur: 20px;
+
+    /* ======================================================
+       PREMIUM SHADOWS - Cinematic Depth
+    ====================================================== */
+    --shadow-elegant: 0 25px 50px -12px hsl(0 0% 0% / 0.8);
+    --shadow-glass: 0 8px 32px hsl(0 0% 0% / 0.4), inset 0 1px 1px hsl(45 10% 96% / 0.05);
+    --shadow-glow-red: 0 0 80px hsl(0 95% 34% / 0.2), 0 0 40px hsl(1 82% 23% / 0.15);
+    --shadow-glow-gold: 0 0 60px hsl(47 98% 50% / 0.15), 0 0 30px hsl(43 76% 52% / 0.1);
+    --shadow-hud: 0 0 1px hsl(47 98% 50% / 0.6), 0 0 30px hsl(47 98% 50% / 0.08);
+    --shadow-ambient-red: 0 20px 60px hsl(0 80% 25% / 0.15);
+    --shadow-depth: 0 30px 60px -15px hsl(0 0% 0% / 0.6);
+    --shadow-reactor: 0 0 100px hsl(0 95% 34% / 0.3), 0 0 200px hsl(1 82% 23% / 0.15);
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 45 10% 96%;
+    --sidebar-primary: 1 82% 16%;
+    --sidebar-primary-foreground: 45 10% 96%;
+    --sidebar-accent: 0 0% 12%;
+    --sidebar-accent-foreground: 45 10% 96%;
+    --sidebar-border: 0 0% 15%;
+    --sidebar-ring: 47 98% 50%;
+  }
+
+  .dark {
+    --background: 0 0% 4%;
+    --background-deep: 0 0% 2%;
+    --foreground: 45 10% 96%;
+    --card: 0 0% 8%;
+    --card-foreground: 45 10% 96%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 45 10% 96%;
+    --primary: 1 82% 16%;
+    --primary-power: 1 82% 23%;
+    --primary-signal: 0 95% 34%;
+    --primary-foreground: 45 10% 96%;
+    --secondary: 0 0% 8%;
+    --secondary-foreground: 45 10% 96%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 30 8% 50%;
+    --accent: 47 98% 50%;
+    --accent-warm: 43 76% 52%;
+    --accent-crown: 39 84% 39%;
+    --accent-foreground: 0 0% 4%;
+    --destructive: 0 95% 34%;
+    --destructive-foreground: 45 10% 96%;
+    --border: 0 0% 15%;
+    --border-glow: 0 0% 20%;
+    --input: 0 0% 15%;
+    --ring: 47 98% 50%;
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 45 10% 96%;
+    --sidebar-primary: 1 82% 16%;
+    --sidebar-primary-foreground: 45 10% 96%;
+    --sidebar-accent: 0 0% 12%;
+    --sidebar-accent-foreground: 45 10% 96%;
+    --sidebar-border: 0 0% 15%;
+    --sidebar-ring: 47 98% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    background: linear-gradient(180deg, hsl(0 0% 2%) 0%, hsl(0 0% 4%) 100%);
+  }
+
+  /* Premium selection colors - Gold */
+  ::selection {
+    background: hsl(var(--neural-gold) / 0.3);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer utilities {
+
+  /* ======================================================
+     TEXT GRADIENTS & GLOW EFFECTS
+  ====================================================== */
+  .text-gradient-gold {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--warm-gold)) 0%, hsl(var(--neural-gold)) 50%, hsl(var(--crown-gold)) 100%);
+  }
+
+  .text-gradient-red {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--signal-red)) 0%, hsl(var(--power-red)) 100%);
+  }
+
+  .text-glow-gold {
+    text-shadow: 0 0 30px hsl(var(--neural-gold) / 0.4), 0 0 60px hsl(var(--neural-gold) / 0.2);
+  }
+
+  .text-glow-red {
+    text-shadow: 0 0 30px hsl(var(--signal-red) / 0.4), 0 0 60px hsl(var(--signal-red) / 0.2);
+  }
+
+  /* ======================================================
+     BACKGROUND UTILITIES - Cinematic
+  ====================================================== */
+  .bg-gradient-hero {
+    background: var(--gradient-hero);
+  }
+
+  .bg-gradient-section {
+    background: var(--gradient-section);
+  }
+
+  .bg-gradient-card {
+    background: var(--gradient-card);
+  }
+
+  .bg-cinematic {
+    background: var(--gradient-cinematic);
+  }
+
+  .bg-light-leak {
+    background: var(--gradient-light-leak);
+  }
+
+  .bg-vignette {
+    background: var(--gradient-vignette);
+  }
+
+  .bg-arc-black {
+    background-color: hsl(var(--arc-black));
+  }
+
+  .bg-carbon-dark {
+    background-color: hsl(var(--carbon-dark));
+  }
+
+  .bg-carbon-deeper {
+    background-color: hsl(var(--carbon-deeper));
+  }
+
+  /* ======================================================
+     VISIONOS GLASS CARD EFFECTS
+  ====================================================== */
+  .glass-card {
+    background: hsl(0 0% 10% / 0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsl(0 0% 22% / 0.3);
+    box-shadow:
+      0 8px 32px hsl(0 0% 0% / 0.4),
+      inset 0 1px 1px hsl(45 10% 96% / 0.05);
+  }
+
+  .glass-card-gold {
+    background: hsl(0 0% 10% / 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsl(var(--neural-gold) / 0.2);
+    box-shadow:
+      0 8px 32px hsl(0 0% 0% / 0.4),
+      0 0 40px hsl(var(--neural-gold) / 0.06),
+      inset 0 1px 1px hsl(var(--neural-gold) / 0.05);
+  }
+
+  .glass-card-red {
+    background: hsl(0 0% 10% / 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsl(var(--power-red) / 0.2);
+    box-shadow:
+      0 8px 32px hsl(0 0% 0% / 0.4),
+      0 0 40px hsl(var(--power-red) / 0.08),
+      inset 0 1px 1px hsl(var(--power-red) / 0.05);
+  }
+
+  .glass-panel {
+    background: linear-gradient(135deg, hsl(0 0% 12% / 0.5) 0%, hsl(0 0% 8% / 0.4) 100%);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid hsl(0 0% 20% / 0.25);
+    box-shadow:
+      0 12px 40px hsl(0 0% 0% / 0.5),
+      inset 0 1px 1px hsl(45 10% 96% / 0.04);
+  }
+
+  /* ======================================================
+     PREMIUM SHADOW UTILITIES
+  ====================================================== */
+  .shadow-elegant {
+    box-shadow: var(--shadow-elegant);
+  }
+
+  .shadow-glass {
+    box-shadow: var(--shadow-glass);
+  }
+
+  .shadow-glow-red {
+    box-shadow: var(--shadow-glow-red);
+  }
+
+  .shadow-glow-gold {
+    box-shadow: var(--shadow-glow-gold);
+  }
+
+  .shadow-hud {
+    box-shadow: var(--shadow-hud);
+  }
+
+  .shadow-ambient-red {
+    box-shadow: var(--shadow-ambient-red);
+  }
+
+  .shadow-depth {
+    box-shadow: var(--shadow-depth);
+  }
+
+  .shadow-reactor {
+    box-shadow: var(--shadow-reactor);
+  }
+
+  /* ======================================================
+     HUD FRAME STYLING
+  ====================================================== */
+  .hud-frame {
+    @apply relative;
+  }
+
+  .hud-frame::before {
+    content: '';
+    @apply absolute -left-4 top-0 w-px h-full opacity-30;
+    background: linear-gradient(180deg, transparent 0%, hsl(var(--neural-gold)) 20%, hsl(var(--neural-gold)) 80%, transparent 100%);
+  }
+
+  .hud-corner {
+    @apply relative;
+  }
+
+  .hud-corner::before,
+  .hud-corner::after {
+    content: '';
+    @apply absolute w-6 h-6;
+  }
+
+  .hud-corner::before {
+    @apply top-0 left-0;
+    border-top: 1px solid hsl(var(--neural-gold) / 0.4);
+    border-left: 1px solid hsl(var(--neural-gold) / 0.4);
+    box-shadow: -2px -2px 10px hsl(var(--neural-gold) / 0.1);
+  }
+
+  .hud-corner::after {
+    @apply bottom-0 right-0;
+    border-bottom: 1px solid hsl(var(--neural-gold) / 0.4);
+    border-right: 1px solid hsl(var(--neural-gold) / 0.4);
+    box-shadow: 2px 2px 10px hsl(var(--neural-gold) / 0.1);
+  }
+
+  /* ======================================================
+     GLOW SEPARATORS
+  ====================================================== */
+  .glow-separator {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, hsl(var(--neural-gold) / 0.4) 50%, transparent 100%);
+    box-shadow: 0 0 10px hsl(var(--neural-gold) / 0.2);
+  }
+
+  .glow-separator-red {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, hsl(var(--signal-red) / 0.5) 50%, transparent 100%);
+    box-shadow: 0 0 15px hsl(var(--signal-red) / 0.2);
+  }
+
+  /* ======================================================
+     GOLD HALO RING - Section Headers
+  ====================================================== */
+  .gold-halo {
+    position: relative;
+  }
+
+  .gold-halo::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 150%;
+    height: 200%;
+    background: radial-gradient(ellipse at 50% 50%, hsl(var(--neural-gold) / 0.08) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Red Ambient Glow */
+  .red-ambient {
+    position: relative;
+  }
+
+  .red-ambient::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(ellipse at 50% 30%, hsl(var(--power-red) / 0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* ======================================================
+     ANIMATION UTILITIES - Slow, Elegant, Cinematic
+  ====================================================== */
+  .animate-fade-up {
+    animation: fadeUp 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    opacity: 0;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 1s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    opacity: 0;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.6s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    opacity: 0;
+  }
+
+  /* Reactor breathing pulse - 5 seconds */
+  .animate-pulse-slow {
+    animation: pulseSlow 5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  }
+
+  .animate-glow-line {
+    animation: glowLine 4s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  }
+
+  .animate-hud-scan {
+    animation: hudScan 6s linear infinite;
+  }
+
+  /* HUD rings - extremely slow rotation */
+  .animate-orbit {
+    animation: orbit 80s linear infinite;
+  }
+
+  .animate-orbit-reverse {
+    animation: orbit 100s linear infinite reverse;
+  }
+
+  .animate-float {
+    animation: float 8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  }
+
+  .animate-gradient-flow {
+    animation: gradientFlow 15s ease infinite;
+    background-size: 200% 200%;
+  }
+
+  /* Reactor core breathing */
+  .animate-reactor-breathe {
+    animation: reactorBreathe 5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  }
+}
+
+/* ======================================================
+   PREMIUM KEYFRAMES - Cinematic Timing
+====================================================== */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Reactor breathing - 5 second cycle */
+@keyframes pulseSlow {
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.8;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes reactorBreathe {
+
+  0%,
+  100% {
+    box-shadow: 0 0 60px hsl(var(--signal-red) / 0.3), 0 0 120px hsl(var(--power-red) / 0.15);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow: 0 0 100px hsl(var(--signal-red) / 0.5), 0 0 200px hsl(var(--power-red) / 0.25);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes glowLine {
+
+  0%,
+  100% {
+    opacity: 0.2;
+    box-shadow: 0 0 10px hsl(var(--neural-gold) / 0.2);
+  }
+
+  50% {
+    opacity: 0.5;
+    box-shadow: 0 0 25px hsl(var(--neural-gold) / 0.4);
+  }
+}
+
+@keyframes hudScan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.4;
+  }
+
+  90% {
+    opacity: 0.4;
+  }
+
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes orbit {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes gradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* ======================================================
+   PREMIUM SCROLLBAR - Carbon
+====================================================== */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--arc-black));
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, hsl(var(--carbon-dark)) 0%, hsl(0 0% 15%) 100%);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--power-red) / 0.6);
+}
+
+/* Focus ring with gold accent */
+.focus-gold:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--arc-black)), 0 0 0 4px hsl(var(--neural-gold) / 0.5);
+}
+
+/* ======================================================
+   PREMIUM NEON GLOW SYSTEM - Enhanced Interactivity
+====================================================== */
+
+/* Intense neon glow for interactive elements */
+.neon-gold {
+  box-shadow:
+    0 0 5px hsl(var(--neural-gold) / 0.4),
+    0 0 20px hsl(var(--neural-gold) / 0.3),
+    0 0 40px hsl(var(--neural-gold) / 0.2),
+    0 0 80px hsl(var(--neural-gold) / 0.1);
+}
+
+.neon-gold-intense {
+  box-shadow:
+    0 0 10px hsl(var(--neural-gold) / 0.6),
+    0 0 30px hsl(var(--neural-gold) / 0.4),
+    0 0 60px hsl(var(--neural-gold) / 0.3),
+    0 0 100px hsl(var(--neural-gold) / 0.15);
+  animation: neon-pulse-gold 2s ease-in-out infinite;
+}
+
+.neon-red {
+  box-shadow:
+    0 0 5px hsl(var(--signal-red) / 0.4),
+    0 0 20px hsl(var(--signal-red) / 0.3),
+    0 0 40px hsl(var(--signal-red) / 0.2),
+    0 0 80px hsl(var(--signal-red) / 0.1);
+}
+
+.neon-red-intense {
+  box-shadow:
+    0 0 10px hsl(var(--signal-red) / 0.6),
+    0 0 30px hsl(var(--signal-red) / 0.4),
+    0 0 60px hsl(var(--signal-red) / 0.3),
+    0 0 100px hsl(var(--signal-red) / 0.15);
+  animation: neon-pulse-red 2s ease-in-out infinite;
+}
+
+@keyframes neon-pulse-gold {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 10px hsl(var(--neural-gold) / 0.6),
+      0 0 30px hsl(var(--neural-gold) / 0.4),
+      0 0 60px hsl(var(--neural-gold) / 0.3),
+      0 0 100px hsl(var(--neural-gold) / 0.15);
+  }
+
+  50% {
+    box-shadow:
+      0 0 15px hsl(var(--neural-gold) / 0.8),
+      0 0 40px hsl(var(--neural-gold) / 0.5),
+      0 0 80px hsl(var(--neural-gold) / 0.4),
+      0 0 120px hsl(var(--neural-gold) / 0.2);
+  }
+}
+
+@keyframes neon-pulse-red {
+
+  0%,
+  100% {
+    box-shadow:
+      0 0 10px hsl(var(--signal-red) / 0.6),
+      0 0 30px hsl(var(--signal-red) / 0.4),
+      0 0 60px hsl(var(--signal-red) / 0.3);
+  }
+
+  50% {
+    box-shadow:
+      0 0 15px hsl(var(--signal-red) / 0.8),
+      0 0 40px hsl(var(--signal-red) / 0.5),
+      0 0 80px hsl(var(--signal-red) / 0.4);
+  }
+}
+
+/* ======================================================
+   PREMIUM GLASS CARD - Enhanced Depth
+====================================================== */
+.glass-card-premium {
+  background: linear-gradient(135deg,
+      hsl(0 0% 12% / 0.7) 0%,
+      hsl(0 0% 8% / 0.5) 50%,
+      hsl(0 0% 10% / 0.6) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid hsl(0 0% 25% / 0.3);
+  box-shadow:
+    0 8px 32px hsl(0 0% 0% / 0.5),
+    0 0 1px hsl(0 0% 100% / 0.1),
+    inset 0 1px 1px hsl(45 10% 96% / 0.08),
+    inset 0 -1px 1px hsl(0 0% 0% / 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card-premium::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+      transparent 0%,
+      hsl(var(--neural-gold) / 0.3) 20%,
+      hsl(var(--neural-gold) / 0.5) 50%,
+      hsl(var(--neural-gold) / 0.3) 80%,
+      transparent 100%);
+}
+
+.glass-card-premium:hover {
+  border-color: hsl(var(--neural-gold) / 0.3);
+  box-shadow:
+    0 12px 48px hsl(0 0% 0% / 0.6),
+    0 0 1px hsl(0 0% 100% / 0.15),
+    0 0 60px hsl(var(--neural-gold) / 0.08),
+    inset 0 1px 1px hsl(45 10% 96% / 0.1);
+}
+
+/* ======================================================
+   GRADIENT MESH BACKGROUNDS - Premium Ambiance
+====================================================== */
+.bg-mesh-premium {
+  background:
+    radial-gradient(ellipse at 20% 30%, hsl(var(--power-red) / 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, hsl(var(--neural-gold) / 0.06) 0%, transparent 40%),
+    radial-gradient(ellipse at 40% 80%, hsl(var(--crown-gold) / 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 90% 90%, hsl(var(--signal-red) / 0.04) 0%, transparent 40%),
+    linear-gradient(180deg, hsl(0 0% 2%) 0%, hsl(0 0% 4%) 100%);
+  animation: mesh-drift 20s ease-in-out infinite;
+}
+
+@keyframes mesh-drift {
+
+  0%,
+  100% {
+    background-position: 0% 0%, 100% 0%, 0% 100%, 100% 100%, 0% 0%;
+  }
+
+  25% {
+    background-position: 10% 20%, 90% 10%, 20% 80%, 80% 90%, 0% 0%;
+  }
+
+  50% {
+    background-position: 20% 10%, 80% 30%, 30% 70%, 70% 80%, 0% 0%;
+  }
+
+  75% {
+    background-position: 5% 15%, 95% 20%, 15% 85%, 85% 85%, 0% 0%;
+  }
+}
+
+/* Aurora / Northern Lights Effect */
+.bg-aurora {
+  position: relative;
+  overflow: hidden;
+}
+
+.bg-aurora::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background:
+    conic-gradient(from 0deg at 50% 50%,
+      transparent 0deg,
+      hsl(var(--neural-gold) / 0.03) 60deg,
+      transparent 120deg,
+      hsl(var(--power-red) / 0.02) 180deg,
+      transparent 240deg,
+      hsl(var(--crown-gold) / 0.02) 300deg,
+      transparent 360deg);
+  animation: aurora-rotate 30s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes aurora-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ======================================================
+   SHIMMER EFFECTS - Luxury Loading States
+====================================================== */
+.shimmer-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-gold::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg,
+      transparent 0%,
+      hsl(var(--neural-gold) / 0.1) 20%,
+      hsl(var(--neural-gold) / 0.3) 50%,
+      hsl(var(--neural-gold) / 0.1) 80%,
+      transparent 100%);
+  animation: shimmer-sweep 2s ease-in-out infinite;
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    left: -100%;
+  }
+
+  100% {
+    left: 100%;
+  }
+}
+
+.shimmer-fast::after {
+  animation: shimmer-sweep 1s ease-in-out infinite;
+}
+
+/* Text shimmer for headings */
+.text-shimmer {
+  background: linear-gradient(90deg,
+      hsl(var(--warm-gold)) 0%,
+      hsl(var(--neural-gold)) 25%,
+      hsl(45 10% 96%) 50%,
+      hsl(var(--neural-gold)) 75%,
+      hsl(var(--crown-gold)) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer-flow 3s ease-in-out infinite;
+}
+
+@keyframes text-shimmer-flow {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* ======================================================
+   ANIMATED BORDER GLOW - Premium Card Borders
+====================================================== */
+.border-glow-animated {
+  position: relative;
+  border-radius: inherit;
+}
+
+.border-glow-animated::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg,
+      hsl(var(--neural-gold) / 0.8),
+      hsl(var(--crown-gold) / 0.4),
+      hsl(var(--power-red) / 0.3),
+      hsl(var(--signal-red) / 0.5),
+      hsl(var(--power-red) / 0.3),
+      hsl(var(--crown-gold) / 0.4),
+      hsl(var(--neural-gold) / 0.8));
+  animation: border-rotate 4s linear infinite;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.border-glow-animated:hover::before {
+  opacity: 1;
+}
+
+.border-glow-animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  z-index: -1;
+}
+
+@keyframes border-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ======================================================
+   ENHANCED INPUT FOCUS STATES
+====================================================== */
+.input-glow-gold {
+  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.input-glow-gold:focus {
+  border-color: hsl(var(--neural-gold) / 0.6);
+  box-shadow:
+    0 0 0 3px hsl(var(--neural-gold) / 0.15),
+    0 0 20px hsl(var(--neural-gold) / 0.2),
+    inset 0 0 10px hsl(var(--neural-gold) / 0.05);
+}
+
+.input-glow-gold:focus::placeholder {
+  color: hsl(var(--neural-gold) / 0.5);
+}
+
+/* ======================================================
+   SLIDER ENHANCEMENTS
+====================================================== */
+.slider-glow [data-radix-slider-track] {
+  background: linear-gradient(90deg,
+      hsl(var(--carbon-dark)) 0%,
+      hsl(0 0% 18%) 100%);
+}
+
+.slider-glow [data-radix-slider-range] {
+  background: linear-gradient(90deg,
+      hsl(var(--crown-gold)) 0%,
+      hsl(var(--neural-gold)) 100%);
+  box-shadow: 0 0 10px hsl(var(--neural-gold) / 0.4);
+}
+
+.slider-glow [data-radix-slider-thumb] {
+  background: hsl(var(--neural-gold));
+  box-shadow:
+    0 0 10px hsl(var(--neural-gold) / 0.5),
+    0 0 20px hsl(var(--neural-gold) / 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.slider-glow [data-radix-slider-thumb]:hover {
+  transform: scale(1.15);
+  box-shadow:
+    0 0 15px hsl(var(--neural-gold) / 0.7),
+    0 0 30px hsl(var(--neural-gold) / 0.4);
+}
+
+.slider-glow [data-radix-slider-thumb]:active {
+  transform: scale(1.05);
+}
+
+/* ======================================================
+   BUTTON PRESS EFFECT
+====================================================== */
+.btn-press {
+  transition: transform 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.btn-press:active {
+  transform: scale(0.97) translateY(1px);
+}
+
+/* Reactor pulse button */
+.btn-reactor {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-reactor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center,
+      hsl(var(--neural-gold) / 0.3) 0%,
+      transparent 70%);
+  opacity: 0;
+  transform: scale(0);
+  transition: all 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.btn-reactor:hover::before {
+  opacity: 1;
+  transform: scale(2);
+}
+
+/* ======================================================
+   HOVER GLOW EFFECT FOR CARDS
+====================================================== */
+.hover-glow {
+  transition: all 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.hover-glow:hover {
+  box-shadow:
+    0 20px 40px hsl(0 0% 0% / 0.5),
+    0 0 60px hsl(var(--neural-gold) / 0.1),
+    inset 0 1px 1px hsl(45 10% 96% / 0.1);
+  transform: translateY(-4px);
+}
+
+/* ======================================================
+   PARTICLE FLOAT ANIMATION
+====================================================== */
+@keyframes float-subtle {
+
+  0%,
+  100% {
+    transform: translateY(0) translateX(0);
+  }
+
+  25% {
+    transform: translateY(-5px) translateX(2px);
+  }
+
+  50% {
+    transform: translateY(-3px) translateX(-2px);
+  }
+
+  75% {
+    transform: translateY(-7px) translateX(1px);
+  }
+}
+
+.animate-float-subtle {
+  animation: float-subtle 6s ease-in-out infinite;
+}
+
+/* ======================================================
+   LIQUID BACKGROUND - Premium Hero Sections
+====================================================== */
+.bg-liquid {
+  background:
+    radial-gradient(ellipse at 30% 20%, hsl(var(--power-red) / 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, hsl(var(--neural-gold) / 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 90%, hsl(var(--crown-gold) / 0.06) 0%, transparent 50%),
+    linear-gradient(180deg, hsl(0 0% 3%) 0%, hsl(0 0% 5%) 50%, hsl(0 0% 3%) 100%);
+}
+
+/* ======================================================
+   ENHANCED CARD INNER GLOW ON HOVER
+====================================================== */
+.card-inner-glow {
+  position: relative;
+}
+
+.card-inner-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 0%,
+      hsl(var(--neural-gold) / 0.1) 0%,
+      transparent 60%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.card-inner-glow:hover::after {
+  opacity: 1;
+}

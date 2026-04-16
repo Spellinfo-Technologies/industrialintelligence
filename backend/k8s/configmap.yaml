@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: industrial-intelligence
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  LOG_LEVEL: "info"
+  ENABLE_SWAGGER: "false"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secrets
+  namespace: industrial-intelligence
+type: Opaque
+stringData:
+  # IMPORTANT: Replace these with actual values before deployment
+  JWT_SECRET: "REPLACE_WITH_32_CHAR_SECRET_IN_PRODUCTION"
+  DATABASE_URL: "postgresql://user:password@postgres-service:5432/industrial_intelligence"
+  CORS_ORIGIN: "https://app.industrialintelligence.com"

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: industrial-intelligence
+  labels:
+    app: industrial-intelligence
+    environment: production
